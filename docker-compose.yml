@@ -1,0 +1,42 @@
+services:
+  token-server:
+    image: node:20-alpine
+    working_dir: /app
+    command: ["node", "server.js"]
+    volumes:
+      - ./test/token-server:/app:ro
+    ports:
+      - "3001:3001"
+
+  upstream:
+    image: node:20-alpine
+    working_dir: /app
+    command: ["node", "server.js"]
+    volumes:
+      - ./test/upstream:/app:ro
+    ports:
+      - "3000:3000"
+
+  kong:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      - token-server
+      - upstream
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /opt/kong/test/kong/kong.yaml
+      KONG_PLUGINS: bundled,upstream-oauth2
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_ADMIN_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_ERROR_LOG: /dev/stderr
+      KONG_LOG_LEVEL: debug
+      KONG_ADMIN_LISTEN: 0.0.0.0:8001
+      KONG_PROXY_LISTEN: 0.0.0.0:8000
+    volumes:
+      - ./test/kong/kong.yaml:/opt/kong/test/kong/kong.yaml:ro
+    ports:
+      - "8000:8000"
+      - "8001:8001"

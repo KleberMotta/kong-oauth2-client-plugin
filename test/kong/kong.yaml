@@ -1,0 +1,22 @@
+_format_version: "3.0"
+
+services:
+  - name: upstream-service
+    url: http://upstream:3000
+    routes:
+      - name: upstream-route
+        paths:
+          - /demo
+        strip_path: true
+    plugins:
+      - name: upstream-oauth2
+        config:
+          token_url: http://token-server:3001/token
+          client_id: demo-client
+          client_secret: demo-secret
+          scope: payments.read
+          auth_method: client_secret_post
+          timeout_ms: 5000
+          ssl_verify: false
+          cache_ttl: 3600
+          expiry_leeway: 1
